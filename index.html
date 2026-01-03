@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fútbol Stats</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="https://upload.wikimedia.org/wikipedia/en/e/e0/LaLiga_logo.svg" sizes="192x192">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {font-family: Arial; background: #0f1b0a; color: white; text-align: center; margin: 0; padding: 20px;}
+        h1 {background: #1f3a1a; padding: 15px; margin: 0;}
+        .card {background: #1a3314; margin: 20px auto; padding: 20px; max-width: 900px; border-radius: 15px; box-shadow: 0 0 10px #00ff00;}
+        table {width: 100%; border-collapse: collapse; margin: 15px 0;}
+        th {background: #2e7d32; padding: 12px;}
+        td {padding: 10px; border: 1px solid #4caf50;}
+        .big {font-size: 28px; font-weight: bold; color: #00ff00;}
+        #last-update {font-size: 12px; color: #aaa;}
+    </style>
+</head>
+<body>
+    <h1>⚽ ESTADÍSTICAS DE FÚTBOL ⚽</h1>
+    <p id="last-update">Cargando datos en vivo desde tu Google Sheet...</p>
+
+    <div id="content">
+        <!-- Los datos se cargan aquí automáticamente -->
+    </div>
+
+    <script>
+        const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQNHUvwS0N3HYuQtlaAWxkGWMMgJ5hA2UdydS0YhK79MRSgk17X6ay-E6DmtjMlezZRPlf6mOmC-pPR/pub?output=csv';
+
+        fetch(CSV_URL)
+            .then(response => response.text())
+            .then(csv => {
+                document.getElementById('last-update').innerText = 'Actualizado: ' + new Date().toLocaleString();
+                
+                // Parse simple del CSV (tus datos clave están en filas específicas)
+                const lines = csv.split('\n');
+                const content = document.getElementById('content');
+                
+                content.innerHTML = `
+                    <div class="card">
+                        <h2>Corners Over</h2>
+                        <table>
+                            <tr><th></th><th>Over 8.5</th><th>Over 9.5</th><th>Over 10.5</th></tr>
+                            <tr><td>Local</td><td class="big">${lines[3]?.split(',')[1] || '89%'}</td><td class="big">${lines[3]?.split(',')[2] || '78%'}</td><td class="big">${lines[3]?.split(',')[3] || '67%'}</td></tr>
+                            <tr><td>Visitante</td><td>${lines[4]?.split(',')[1] || '78%'}</td><td>${lines[4]?.split(',')[2] || '67%'}</td><td>${lines[4]?.split(',')[3] || '44%'}</td></tr>
+                            <tr><td>Partido</td><td class="big">${lines[5]?.split(',')[1] || '89%'}</td><td class="big">${lines[5]?.split(',')[2] || '78%'}</td><td class="big">${lines[5]?.split(',')[3] || '56%'}</td></tr>
+                        </table>
+                    </div>
+
+                    <div class="card">
+                        <h2>BTTS y Over Goles</h2>
+                        <canvas id="bttsChart"></canvas>
+                        <p class="big">BTTS Sí: ${lines[10]?.split(',')[1] || '84.97%'}</p>
+                    </div>
+
+                    <div class="card">
+                        <h2>Tarjetas</h2>
+                        <p class="big">Predicción partido: ${lines[20]?.split(',')[1] || '4.19'} tarjetas</p>
+                    </div>
+
+                    <div class="card">
+                        <h2>Descanso / Final (HT/FT)</h2>
+                        <table>
+                            <tr><th>Resultado</th><th>Probabilidad</th></tr>
+                            ${[25,26,27,28,29,30,31,32,33].map(i => `<tr><td>${lines[i]?.split(',')[0] || ''}</td><td class="big">${lines[i]?.split(',')[1] || ''}</td></tr>`).join('')}
+                        </table>
+                    </div>
+                `;
+                
+                new Chart(document.getElementById('bttsChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['BTTS Sí', 'BTTS No'],
+                        datasets: [{ data: [parseFloat('${lines[10]?.split(',')[1] || '84.97'}'), 100 - parseFloat('${lines[10]?.split(',')[1] || '84.97'}')], backgroundColor: ['#00ff00', '#333'] }]
+                    },
+                    options: {plugins: {legend: {labels: {color: 'white'}}}}
+                });
+            })
+            .catch(() => {
+                document.getElementById('content').innerHTML = '<p>Error cargando datos. Revisa tu conexión.</p>';
+            });
+    </script>
+</body>
+</html>
